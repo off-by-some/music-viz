@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Circle Music Visualizer</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #000;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      overflow: hidden;
+    }
+
+    #backgroundImage {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -1;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      filter: brightness(0.5);
+    }
+
+    #backgroundImage.active {
+      opacity: 1;
+    }
+
+    .container {
+      text-align: center;
+      padding: 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 {
+      margin-bottom: 30px;
+      font-size: 2.5rem;
+      font-weight: 300;
+      letter-spacing: 2px;
+      text-shadow: 0 0 20px rgba(138, 43, 226, 0.5);
+    }
+
+    .controls {
+      margin-bottom: 30px;
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .upload-btn, .bg-btn {
+      background: rgba(30, 30, 40, 0.6);
+      border: 1px solid rgba(138, 43, 226, 0.3);
+      color: white;
+      padding: 15px 30px;
+      font-size: 1rem;
+      font-weight: 300;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+      letter-spacing: 1px;
+    }
+
+    .upload-btn:hover, .bg-btn:hover {
+      background: rgba(40, 40, 50, 0.8);
+      border-color: rgba(138, 43, 226, 0.6);
+      box-shadow: 0 0 20px rgba(138, 43, 226, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .play-pause-btn {
+      background: rgba(30, 30, 40, 0.6);
+      border: 1px solid rgba(138, 43, 226, 0.3);
+      color: white;
+      padding: 12px 25px;
+      font-size: 1rem;
+      font-weight: 300;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+      letter-spacing: 1px;
+      display: none;
+    }
+
+    .play-pause-btn:hover {
+      background: rgba(40, 40, 50, 0.8);
+      border-color: rgba(138, 43, 226, 0.6);
+      box-shadow: 0 0 20px rgba(138, 43, 226, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .play-pause-btn.active {
+      display: inline-block;
+    }
+
+    .download-btn {
+      background: rgba(30, 30, 40, 0.6);
+      border: 1px solid rgba(138, 43, 226, 0.3);
+      color: white;
+      padding: 12px 25px;
+      font-size: 1rem;
+      font-weight: 300;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+      letter-spacing: 1px;
+      display: none;
+    }
+
+    .download-btn:hover {
+      background: rgba(40, 40, 50, 0.8);
+      border-color: rgba(138, 43, 226, 0.6);
+      box-shadow: 0 0 20px rgba(138, 43, 226, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .download-btn.active {
+      display: inline-block;
+    }
+
+    #formatSelect {
+      background: rgba(30, 30, 40, 0.6);
+      border: 1px solid rgba(138, 43, 226, 0.3);
+      color: white;
+      padding: 12px 20px;
+      font-size: 1rem;
+      font-weight: 300;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+      letter-spacing: 1px;
+    }
+
+    #formatSelect:hover {
+      background: rgba(40, 40, 50, 0.8);
+      border-color: rgba(138, 43, 226, 0.6);
+      box-shadow: 0 0 20px rgba(138, 43, 226, 0.3);
+    }
+
+    #formatSelect.active {
+      display: inline-block;
+    }
+
+    .recording {
+      color: rgba(255, 100, 100, 0.9);
+      font-size: 0.9rem;
+      margin-top: 10px;
+    }
+
+    body.recording .controls,
+    body.recording .file-name,
+    body.recording .loading {
+      display: none;
+    }
+
+    body.adjusting-background .recording {
+      display: block;
+      color: rgba(138, 43, 226, 0.9);
+    }
+
+    canvas {
+      display: block;
+      margin: 0 auto;
+      background: transparent;
+      filter: drop-shadow(0 0 40px rgba(138, 43, 226, 0.2));
+      max-width: 100%;
+      max-height: 90vh;
+      width: auto;
+      height: auto;
+      transition: cursor 0.2s ease;
+    }
+
+    body.adjusting-background canvas {
+      cursor: move;
+      cursor: grab;
+    }
+
+    body.adjusting-background canvas:active {
+      cursor: grabbing;
+    }
+
+    .file-name {
+      margin-top: 20px;
+      font-size: 1rem;
+      opacity: 0.7;
+      font-weight: 300;
+      letter-spacing: 1px;
+    }
+
+    .loading {
+      margin-top: 20px;
+      font-size: 0.9rem;
+      opacity: 0.8;
+      color: rgba(138, 43, 226, 0.9);
+    }
+  </style>
+  <script crossorigin>(function(){const t=document.createElement("link").relList;if(t&&t.supports&&t.supports("modulepreload"))return;for(const s of document.querySelectorAll('link[rel="modulepreload"]'))i(s);new MutationObserver(s=>{for(const n of s)if(n.type==="childList")for(const a of n.addedNodes)a.tagName==="LINK"&&a.rel==="modulepreload"&&i(a)}).observe(document,{childList:!0,subtree:!0});function e(s){const n={};return s.integrity&&(n.integrity=s.integrity),s.referrerPolicy&&(n.referrerPolicy=s.referrerPolicy),s.crossOrigin==="use-credentials"?n.credentials="include":s.crossOrigin==="anonymous"?n.credentials="omit":n.credentials="same-origin",n}function i(s){if(s.ep)return;s.ep=!0;const n=e(s);fetch(s.href,n)}})();class Y{constructor(){this.audioContext=null,this.analyser=null,this.dataArray=null,this.audioElement=null,this.source=null,this.isPlaying=!1}initialize(){if(!this.audioContext){const t=window.AudioContext||window.webkitAudioContext;this.audioContext=new t}}createAnalyser(){if(!this.analyser){if(!this.audioContext)throw new Error("AudioContext must be initialized before creating analyser");this.analyser=this.audioContext.createAnalyser(),this.analyser.fftSize=2048,this.analyser.smoothingTimeConstant=.7,this.dataArray=new Uint8Array(this.bufferLength)}return this.analyser}get bufferLength(){return this.analyser?this.analyser.frequencyBinCount:0}connectAudioSource(t){if(!this.audioContext||!this.analyser)throw new Error("AudioContext and Analyser must be initialized before connecting audio source");this.audioElement=t,this.source&&this.source.disconnect(),this.source=this.audioContext.createMediaElementSource(t),this.source.connect(this.analyser),this.analyser.connect(this.audioContext.destination)}disconnect(){this.source&&(this.source.disconnect(),this.source=null),this.audioElement&&(this.audioElement.pause(),this.audioElement=null),this.isPlaying=!1}play(){this.audioElement&&(this.audioElement.play(),this.isPlaying=!0)}pause(){this.audioElement&&(this.audioElement.pause(),this.isPlaying=!1)}getFrequencyData(){return this.analyser&&this.dataArray?(this.analyser.getByteFrequencyData(this.dataArray),this.dataArray):null}getCurrentTime(){return this.audioElement?this.audioElement.currentTime:0}getDuration(){return this.audioElement?this.audioElement.duration:0}getSampleRate(){return this.audioContext?this.audioContext.sampleRate:44100}createMediaStreamDestination(){if(!this.audioContext)throw new Error("AudioContext must be initialized before creating media stream destination");return this.audioContext.createMediaStreamDestination()}get audioContextInstance(){return this.audioContext}get sourceNode(){return this.source}}class N{constructor(t,e){this.backgroundImage=t,this.canvas=e,this.offsetX=0,this.offsetY=0,this.isAdjusting=!1,this.isDragging=!1,this.dragStartX=0,this.dragStartY=0,this.dragStartOffsetX=0,this.dragStartOffsetY=0}getBounds(){if(!this.backgroundImage.classList.contains("active")||!this.backgroundImage.complete||this.backgroundImage.naturalWidth===0)return{minX:0,maxX:0,minY:0,maxY:0};const t=this.backgroundImage.naturalWidth/this.backgroundImage.naturalHeight,e=this.canvas.width/this.canvas.height;let i,s,n,a;t>e?(s=this.canvas.height,i=s*t,n=(this.canvas.width-i)/2,a=0):(i=this.canvas.width,s=i/t,n=0,a=(this.canvas.height-s)/2);const c=-n,o=this.canvas.width-i-n,h=-a,r=this.canvas.height-s-a;return{minX:Math.min(c,o),maxX:Math.max(c,o),minY:Math.min(h,r),maxY:Math.max(h,r)}}clampOffset(t,e){const i=this.getBounds();return{x:Math.max(i.minX,Math.min(i.maxX,t)),y:Math.max(i.minY,Math.min(i.maxY,e))}}loadImage(t){const e=URL.createObjectURL(t);this.backgroundImage.src=e,this.backgroundImage.onload=()=>{this.backgroundImage.classList.add("active"),this.offsetX=0,this.offsetY=0;const i=this.clampOffset(this.offsetX,this.offsetY);this.offsetX=i.x,this.offsetY=i.y}}draw(t){if(!this.backgroundImage.classList.contains("active")||!this.backgroundImage.complete||this.backgroundImage.naturalWidth===0){t.fillStyle="#000",t.fillRect(0,0,this.canvas.width,this.canvas.height);return}const e=this.backgroundImage.naturalWidth/this.backgroundImage.naturalHeight,i=this.canvas.width/this.canvas.height;let s,n,a,c;e>i?(n=this.canvas.height,s=n*e,a=(this.canvas.width-s)/2,c=0):(s=this.canvas.width,n=s/e,a=0,c=(this.canvas.height-n)/2);const o=a+this.offsetX,h=c+this.offsetY;t.drawImage(this.backgroundImage,o,h,s,n)}handleMouseDown(t){if(!this.isAdjusting)return;const e=this.canvas.getBoundingClientRect(),i=this.canvas.width/e.width,s=this.canvas.height/e.height;this.dragStartX=(t.clientX-e.left)*i,this.dragStartY=(t.clientY-e.top)*s,this.dragStartOffsetX=this.offsetX,this.dragStartOffsetY=this.offsetY,this.isDragging=!0}handleMouseMove(t){if(!this.isAdjusting||!this.isDragging)return;const e=this.canvas.getBoundingClientRect(),i=this.canvas.width/e.width,s=this.canvas.height/e.height,n=(t.clientX-e.left)*i,a=(t.clientY-e.top)*s,c=this.dragStartOffsetX+(n-this.dragStartX),o=this.dragStartOffsetY+(a-this.dragStartY),h=this.clampOffset(c,o);this.offsetX=h.x,this.offsetY=h.y}handleMouseUp(){this.isDragging=!1}handleTouchStart(t){if(!this.isAdjusting)return;t.preventDefault();const e=this.canvas.getBoundingClientRect(),i=this.canvas.width/e.width,s=this.canvas.height/e.height,n=t.touches[0];this.dragStartX=(n.clientX-e.left)*i,this.dragStartY=(n.clientY-e.top)*s,this.dragStartOffsetX=this.offsetX,this.dragStartOffsetY=this.offsetY,this.isDragging=!0}handleTouchMove(t){if(!this.isAdjusting||!this.isDragging)return;t.preventDefault();const e=this.canvas.getBoundingClientRect(),i=this.canvas.width/e.width,s=this.canvas.height/e.height,n=t.touches[0],a=(n.clientX-e.left)*i,c=(n.clientY-e.top)*s,o=this.dragStartOffsetX+(a-this.dragStartX),h=this.dragStartOffsetY+(c-this.dragStartY),r=this.clampOffset(o,h);this.offsetX=r.x,this.offsetY=r.y}handleTouchEnd(t){t.preventDefault(),this.isDragging=!1}get adjusting(){return this.isAdjusting}set adjusting(t){this.isAdjusting=t}}const u=Object.freeze({BAR_COUNT:360,FRAMES_PER_SECOND:30,ENERGY_SMOOTHING_FACTOR:.3,FAST_DECAY_FACTOR:.6,BASS_CUTOFF_HZ:250,MIDS_CUTOFF_HZ:2e3,SAMPLE_RATE:44100,KICK_MIN_TIME_BETWEEN:.1,FRAME_SIZE:1024,HOP_SIZE:512,BEAT_LOWPASS_FREQ:120,BEAT_HIGHPASS_FREQ:40,BEAT_Q_FACTOR:1,CHUNK_DURATION_MS:2e3,RECORDING_FPS:60,RECORDING_FRAME_INTERVAL_MS:1e3/60,CACHE_CLEANUP_INTERVAL:1e3,PURPLE_HUE:270,PURPLE_SATURATION:80,PURPLE_LIGHTNESS:50,GLOW_OPACITY:.5,SHADOW_BLUR:20,RMS_BASE_SCALE:.7,RMS_SCALE_FACTOR:.6,BASS_ENERGY_MULTIPLIER:.3,MIDS_ENERGY_MULTIPLIER:.25,HIGHS_ENERGY_MULTIPLIER:.35,BASS_BAR_HEIGHT:260,MIDS_BAR_HEIGHT:272,HIGHS_BAR_HEIGHT:208,CENTROID_SCALE:120,ROLLOFF_SCALE:80,SHAKE_DECAY:.9,PULSE_DECAY:.88,RING_COUNT:3,RING_RADIUS_OFFSET:30,RING_BASE_ALPHA:.3,RING_ALPHA_DECAY:.08,RING_WIDTH_BASE:4,RING_WIDTH_DECAY:.6});function z(x,t){let e=0,i=x.length-1,s=0;for(;e<=i;){const n=Math.floor((e+i)/2);x[n]<=t?(s=n,e=n+1):i=n-1}return s}function F(x){const t=Math.sin(x)*1e4;return t-Math.floor(t)}const H={rms:.5,centroid:.5,rolloff:.5,flux:0,chroma:new Array(12).fill(0),zcr:0};class O{constructor(t,e){this.kickTimes=[],this.spectralData=[],this.nextKickIndex=0,this.currentFeatureIndex=0,this.shakeAmount=0,this.pulse=0,this.rotation=0,this.cachedAvgEnergy=0,this.smoothedBassEnergy=0,this.smoothedMidsEnergy=0,this.smoothedHighsEnergy=0,this.frameIndex=0,this.isRecording=!1,this.colorCache=new Map,this.shadowColorCache=new Map,this.cacheCleanupCounter=0,this.canvas=t;const i=t.getContext("2d");if(!i)throw new Error("Failed to get 2D rendering context from canvas");this.ctx=i,this.audioSystem=e}setKickTimes(t){this.kickTimes=t,this.nextKickIndex=0}setSpectralData(t){this.spectralData=t,this.currentFeatureIndex=0}reset(){this.nextKickIndex=0,this.currentFeatureIndex=0,this.shakeAmount=0,this.pulse=0,this.rotation=0,this.frameIndex=0}initializeCaches(){this.colorCache.clear(),this.shadowColorCache.clear(),this.cacheCleanupCounter=0}render(t,e){if(this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height),(this.isRecording||t.adjusting)&&(t.draw(this.ctx),this.ctx.save(),this.ctx.fillStyle="white",this.ctx.font="bold 96px -apple-system, BlinkMacSystemFont, sans-serif",this.ctx.textAlign="center",this.ctx.textBaseline="middle",this.ctx.shadowColor="rgba(138, 43, 226, 0.5)",this.ctx.shadowBlur=40,this.ctx.fillText(e||"AUDIO VISUALIZER",this.canvas.width/2,160),this.ctx.restore()),t.adjusting||!this.isRecording&&!this.audioSystem.isPlaying)return;const i=this.audioSystem.getFrequencyData();if(!i)return;const s=this.processAudioData(i),n=this.audioSystem.getCurrentTime();this.updateBeatEffects(n),this.updateRotation();const a=this.buildVisualizationState(s,i);this.renderVisualization(a,s),this.cleanupCaches(),this.isRecording&&this.frameIndex++}processAudioData(t){const e=this.audioSystem.getSampleRate()/2,i=this.audioSystem.bufferLength;if(i===0)return{bass:0,mids:0,highs:0,features:H};const s=e/i,n=Math.floor(u.BASS_CUTOFF_HZ/s),a=Math.floor(u.MIDS_CUTOFF_HZ/s);let c=0,o=0,h=0;for(let l=0;l<n;l++)c+=t[l];c/=n;for(let l=n;l<a;l++)o+=t[l];o/=a-n;for(let l=a;l<Math.min(i,a+200);l++)h+=t[l];h/=Math.min(200,i-a),c/=255,o/=255,h/=255,this.updateSmoothedEnergy(c,o,h);const r=this.audioSystem.getCurrentTime(),d=this.getCurrentFeatures(r);return{bass:c,mids:o,highs:h,features:d}}updateSmoothedEnergy(t,e,i){const s=u.FAST_DECAY_FACTOR;t>this.smoothedBassEnergy?this.smoothedBassEnergy=t:this.smoothedBassEnergy=this.smoothedBassEnergy*(1-s)+t*s,e>this.smoothedMidsEnergy?this.smoothedMidsEnergy=e:this.smoothedMidsEnergy=this.smoothedMidsEnergy*(1-s)+e*s,i>this.smoothedHighsEnergy?this.smoothedHighsEnergy=i:this.smoothedHighsEnergy=this.smoothedHighsEnergy*(1-s)+i*s}getCurrentFeatures(t){if(this.spectralData.length>0)for(this.currentFeatureIndex=Math.min(this.currentFeatureIndex,this.spectralData.length-1);this.currentFeatureIndex<this.spectralData.length-1&&this.spectralData[this.currentFeatureIndex+1].time!==void 0&&this.spectralData[this.currentFeatureIndex+1].time<=t;)this.currentFeatureIndex++;return this.spectralData[this.currentFeatureIndex]||H}updateBeatEffects(t){const e=this.kickTimes.length>0?z(this.kickTimes,t):-1;e>this.nextKickIndex&&(this.shakeAmount=16,this.pulse=50,this.nextKickIndex=e);const i=this.getCurrentFeatures(t);i.flux>u.ENERGY_SMOOTHING_FACTOR&&(this.shakeAmount=Math.max(this.shakeAmount,i.flux*5)),this.shakeAmount*=u.SHAKE_DECAY,this.pulse*=u.PULSE_DECAY}updateRotation(){this.rotation+=.2}buildVisualizationState(t,e){const i=this.audioSystem.getCurrentTime();let s,n;if(this.isRecording){const y=this.frameIndex*.1+this.shakeAmount,E=this.frameIndex*.1+this.shakeAmount+1e3;s=(F(y)-.5)*this.shakeAmount,n=(F(E)-.5)*this.shakeAmount}else s=(Math.random()-.5)*this.shakeAmount,n=(Math.random()-.5)*this.shakeAmount;const a=u.RMS_BASE_SCALE+t.features.rms*u.RMS_SCALE_FACTOR,c=this.canvas.width/2+s,o=this.canvas.height/2+n,h=(320+this.pulse)*a;let r=0;const d=32;for(let y=0;y<d;y++)r+=e[y];const l=r/d/255;this.cachedAvgEnergy=this.cachedAvgEnergy*(1-u.ENERGY_SMOOTHING_FACTOR)+l*u.ENERGY_SMOOTHING_FACTOR;const f=this.cachedAvgEnergy,g=(t.features.centroid-.5)*u.CENTROID_SCALE;return{centerX:c,centerY:o,baseRadius:h,offsetX:s,offsetY:n,rotation:this.rotation,shakeAmount:this.shakeAmount,pulse:this.pulse,avgEnergy:f,brightnessShift:g,rmsScale:a,currentTime:i,features:t.features}}getCachedColor(t,e,i){const s=t<<16|e<<8|i;let n=this.colorCache.get(s);return n||(n=`hsl(${t}, ${e}%, ${i}%)`,this.colorCache.set(s,n)),n}getCachedShadowColor(t){let e=this.shadowColorCache.get(t);return e||(e=`hsl(${t}, 100%, 50%)`,this.shadowColorCache.set(t,e)),e}cleanupCaches(){this.cacheCleanupCounter++,this.cacheCleanupCounter>u.CACHE_CLEANUP_INTERVAL&&(this.colorCache.clear(),this.shadowColorCache.clear(),this.cacheCleanupCounter=0)}get recording(){return this.isRecording}set recording(t){this.isRecording=t}get currentFrameIndex(){return this.frameIndex}set currentFrameIndex(t){this.frameIndex=t}}class P extends O{constructor(t,e){super(t,e),this.mainGradient=null,this.glowGradient=null,this.lastMainGradientKey=null,this.lastGlowGradientKey=null,this.barAngles=new Float32Array(u.BAR_COUNT),this.barCos=new Float32Array(u.BAR_COUNT),this.barSin=new Float32Array(u.BAR_COUNT),this.precomputeTrigValues()}precomputeTrigValues(){const t=Math.PI*2/u.BAR_COUNT;for(let e=0;e<u.BAR_COUNT;e++)this.barAngles[e]=t*e,this.barCos[e]=Math.cos(this.barAngles[e]),this.barSin[e]=Math.sin(this.barAngles[e])}initializeCaches(){super.initializeCaches(),this.mainGradient=null,this.glowGradient=null,this.lastMainGradientKey=null,this.lastGlowGradientKey=null}renderVisualization(t,e){this.renderCenterGradient(t),this.renderFrequencyBars(t,e),this.renderRings(t),this.renderGlowEffect(t),this.renderWatermark()}renderCenterGradient(t){const e=this.isRecording?50:20,i=`main_${Math.floor(t.centerX/e)}_${Math.floor(t.centerY/e)}_${Math.floor(t.baseRadius/10)}_${Math.floor(t.brightnessShift/5)}`;if(!this.mainGradient||this.lastMainGradientKey!==i){this.mainGradient=this.ctx.createRadialGradient(t.centerX,t.centerY,t.baseRadius-40,t.centerX,t.centerY,t.baseRadius);const s=270+t.brightnessShift;this.mainGradient.addColorStop(0,`hsla(${s|0}, ${u.PURPLE_SATURATION}%, ${30+t.features.rolloff*u.ROLLOFF_SCALE|0}%, ${(.1+t.avgEnergy*u.ENERGY_SMOOTHING_FACTOR).toFixed(2)})`),this.mainGradient.addColorStop(1,`hsla(${s-30|0}, 70%, 20%, 0)`),this.lastMainGradientKey=i}this.ctx.fillStyle=this.mainGradient,this.ctx.beginPath(),this.ctx.arc(t.centerX,t.centerY,t.baseRadius,0,Math.PI*2),this.ctx.fill()}renderFrequencyBars(t,e){const i=this.audioSystem.getFrequencyData();if(!i)return;const s=this.audioSystem.getSampleRate()/2,n=this.audioSystem.bufferLength,a=s/n,c=Math.floor(u.BASS_CUTOFF_HZ/a),o=Math.floor(u.MIDS_CUTOFF_HZ/a),h=Math.floor(u.BAR_COUNT/3),r=t.rotation*.01,d=Math.cos(r),l=Math.sin(r);this.ctx.lineCap="round";const f=32+this.smoothedBassEnergy*32,g=28+this.smoothedMidsEnergy*28,y=24+this.smoothedHighsEnergy*32;this.renderBassBars(t,i,c,h,d,l,f),this.renderMidsBars(t,i,c,o,h,d,l,g),this.renderHighsBars(t,i,o,n,h,d,l,y,t.brightnessShift),this.ctx.globalAlpha=1,this.ctx.shadowBlur=0,this.ctx.lineWidth=4}renderBassBars(t,e,i,s,n,a,c){this.ctx.shadowBlur=c;for(let o=0;o<s;o++){const h=Math.min(Math.floor(o/s*i),i-1),d=e[h]/255,l=d*u.BASS_BAR_HEIGHT*t.rmsScale*(1+this.smoothedBassEnergy*u.BASS_ENERGY_MULTIPLIER),f=this.barCos[o]*n-this.barSin[o]*a,g=this.barSin[o]*n+this.barCos[o]*a,y=t.centerX+f*t.baseRadius,E=t.centerY+g*t.baseRadius,S=t.centerX+f*(t.baseRadius+l),b=t.centerY+g*(t.baseRadius+l),R=o/s*60|0,A=50+d*50|0,I=85+d*15|0,p=.7+d*.3;this.ctx.strokeStyle=this.getCachedColor(R,I,A),this.ctx.globalAlpha=p,this.ctx.lineWidth=6+this.smoothedBassEnergy*3,this.ctx.shadowColor=this.getCachedShadowColor(R),this.ctx.beginPath(),this.ctx.moveTo(y,E),this.ctx.lineTo(S,b),this.ctx.stroke()}}renderMidsBars(t,e,i,s,n,a,c,o){this.ctx.shadowBlur=o;for(let h=n;h<n*2;h++){const r=h-n,d=Math.min(Math.floor(r/n*(s-i))+i,s-1),f=e[d]/255,g=f*u.MIDS_BAR_HEIGHT*t.rmsScale*(1+this.smoothedMidsEnergy*u.MIDS_ENERGY_MULTIPLIER),y=this.barCos[h]*a-this.barSin[h]*c,E=this.barSin[h]*a+this.barCos[h]*c,S=t.centerX+y*t.baseRadius,b=t.centerY+E*t.baseRadius,R=t.centerX+y*(t.baseRadius+g),A=t.centerY+E*(t.baseRadius+g),I=60+r/n*180|0,p=45+f*55|0,M=80+f*20|0,B=.65+f*.35;this.ctx.strokeStyle=this.getCachedColor(I,M,p),this.ctx.globalAlpha=B,this.ctx.lineWidth=5+this.smoothedMidsEnergy*3,this.ctx.shadowColor=this.getCachedShadowColor(I),this.ctx.beginPath(),this.ctx.moveTo(S,b),this.ctx.lineTo(R,A),this.ctx.stroke()}}renderHighsBars(t,e,i,s,n,a,c,o,h){this.ctx.shadowBlur=o;for(let r=n*2;r<u.BAR_COUNT;r++){const d=r-n*2,l=Math.min(Math.floor(d/n*200)+i,Math.min(i+200,s-1)),g=e[l]/255,y=g*u.HIGHS_BAR_HEIGHT*t.rmsScale*(1+this.smoothedHighsEnergy*u.HIGHS_ENERGY_MULTIPLIER),E=this.barCos[r]*a-this.barSin[r]*c,S=this.barSin[r]*a+this.barCos[r]*c,b=t.centerX+E*t.baseRadius,R=t.centerY+S*t.baseRadius,A=t.centerX+E*(t.baseRadius+y),I=t.centerY+S*(t.baseRadius+y),p=240+d/n*120+h|0,M=40+g*60|0,B=75+g*25|0,_=.6+g*.4;this.ctx.strokeStyle=this.getCachedColor(p,B,M),this.ctx.globalAlpha=_,this.ctx.lineWidth=4+e[l]/255*3,this.ctx.shadowColor=this.getCachedShadowColor(p),this.ctx.beginPath(),this.ctx.moveTo(b,R),this.ctx.lineTo(A,I),this.ctx.stroke()}}renderRings(t){for(let e=0;e<u.RING_COUNT;e++){const i=t.baseRadius-e*u.RING_RADIUS_OFFSET,s=((u.RING_BASE_ALPHA-e*u.RING_ALPHA_DECAY)*(.5+t.features.centroid*.5)).toFixed(2),n=u.RING_WIDTH_BASE-e*u.RING_WIDTH_DECAY;this.ctx.beginPath(),this.ctx.arc(t.centerX,t.centerY,i,0,Math.PI*2);const a=270+t.brightnessShift|0;this.ctx.strokeStyle=`hsla(${a}, 80%, 60%, ${s})`,this.ctx.lineWidth=n,this.ctx.stroke()}}renderGlowEffect(t){const e=this.isRecording?50:20,i=`glow_${Math.floor(t.centerX/e)}_${Math.floor(t.centerY/e)}_${Math.floor(t.baseRadius/10)}_${Math.floor(t.brightnessShift/5)}`;(!this.glowGradient||this.lastGlowGradientKey!==i)&&(this.glowGradient=this.ctx.createRadialGradient(t.centerX,t.centerY,t.baseRadius-100,t.centerX,t.centerY,t.baseRadius+160),this.glowGradient.addColorStop(0,`hsla(${270+t.brightnessShift|0}, 80%, 50%, 0)`),this.glowGradient.addColorStop(.5,`hsla(${270+t.brightnessShift|0}, 80%, 50%, ${(t.avgEnergy*.1*t.features.rolloff).toFixed(2)})`),this.glowGradient.addColorStop(1,`hsla(${240+t.brightnessShift|0}, 70%, 30%, 0)`),this.lastGlowGradientKey=i),this.ctx.fillStyle=this.glowGradient,this.ctx.beginPath(),this.ctx.arc(t.centerX,t.centerY,t.baseRadius+160,0,Math.PI*2),this.ctx.fill()}renderWatermark(){this.ctx.save(),this.ctx.fillStyle="rgba(255, 255, 255, 0.6)",this.ctx.font="32px -apple-system, BlinkMacSystemFont, sans-serif",this.ctx.textAlign="right",this.ctx.textBaseline="bottom",this.ctx.fillText("Cassidy Bridges",this.canvas.width-20,this.canvas.height-20),this.ctx.restore()}}class X extends O{constructor(t,e){super(t,e),this.ribbonCount=5,this.pointsPerRibbon=80,this.ribbonHistory=[],this.historyLength=60,this.initRibbonHistory()}initRibbonHistory(){for(let t=0;t<this.historyLength;t++)this.ribbonHistory.push(new Array(this.pointsPerRibbon).fill(0))}reset(){super.reset(),this.initRibbonHistory()}renderVisualization(t,e){this.renderBackground(t);const i=this.audioSystem.getFrequencyData();i&&(this.updateRibbonHistory(i,t),this.renderRibbons(t,e),this.renderSpectralFeatures(t,e),this.renderEnergySphere(t,e),this.renderWatermark())}renderBackground(t){const e=this.ctx.createRadialGradient(t.centerX,t.centerY,0,t.centerX,t.centerY,Math.max(this.canvas.width,this.canvas.height)/1.5),i=240+t.brightnessShift;e.addColorStop(0,`hsl(${i}, 40%, 8%)`),e.addColorStop(.5,`hsl(${i-20}, 35%, 5%)`),e.addColorStop(1,`hsl(${i-40}, 30%, 3%)`),this.ctx.fillStyle=e,this.ctx.fillRect(0,0,this.canvas.width,this.canvas.height)}updateRibbonHistory(t,e){this.ribbonHistory.shift();const i=[],s=this.audioSystem.bufferLength;for(let n=0;n<this.pointsPerRibbon;n++){const a=Math.floor(n/this.pointsPerRibbon*Math.min(s,400)),c=t[a]/255;i.push(c)}this.ribbonHistory.push(i)}renderRibbons(t,e){const i=this.canvas.height/(this.ribbonCount+1);for(let s=0;s<this.ribbonCount;s++){const n=i*(s+1),a=s/(this.ribbonCount-1);let c,o;a<.33?(c=a*3*60,o=this.smoothedBassEnergy):a<.66?(c=180+(a-.33)*3*60,o=this.smoothedMidsEnergy):(c=270+(a-.66)*3*60+t.brightnessShift,o=this.smoothedHighsEnergy);const h=[],r=t.rotation*2;for(let d=0;d<this.pointsPerRibbon;d++){const l=d/this.pointsPerRibbon*this.canvas.width,f=Math.floor(d/this.pointsPerRibbon*this.historyLength),g=Math.min(f,this.historyLength-1),y=this.ribbonHistory[g][d],E=Math.sin(d*.1+r)*15,S=Math.sin(d*.05-r*.5)*10,b=Math.sin(d*.08+t.features.centroid*Math.PI)*8;y*120*(1+o)*t.rmsScale;const R=n+E+S+b+t.offsetY*.3;h.push({x:l,y:R,amplitude:y})}this.renderRibbonPath(h,c,n,o,t)}}renderRibbonPath(t,e,i,s,n){if(t.length<2)return;this.ctx.beginPath(),this.ctx.moveTo(t[0].x,t[0].y-t[0].amplitude*60);for(let r=1;r<t.length;r++){const d=t[r-1].x+(t[r].x-t[r-1].x)/2,l=t[r-1].y-t[r-1].amplitude*60,f=t[r].x-(t[r].x-t[r-1].x)/2,g=t[r].y-t[r].amplitude*60;this.ctx.bezierCurveTo(d,l,f,g,t[r].x,t[r].y-t[r].amplitude*60)}for(let r=t.length-1;r>=0;r--){const d=t[r].y+t[r].amplitude*60;if(r===t.length-1)this.ctx.lineTo(t[r].x,d);else{const l=t[r+1].x-(t[r+1].x-t[r].x)/2,f=t[r+1].y+t[r+1].amplitude*60,g=t[r].x+(t[r+1].x-t[r].x)/2,y=t[r].y+t[r].amplitude*60;this.ctx.bezierCurveTo(l,f,g,y,t[r].x,d)}}this.ctx.closePath();const a=this.ctx.createLinearGradient(0,i-80,0,i+80),c=45+s*35+n.avgEnergy*20,o=70+s*25,h=.6+s*.3;a.addColorStop(0,`hsla(${e}, ${o}%, ${c+15}%, ${h})`),a.addColorStop(.5,`hsla(${e}, ${o}%, ${c}%, ${h})`),a.addColorStop(1,`hsla(${e}, ${o}%, ${c-10}%, ${h*.8})`),this.ctx.fillStyle=a,this.ctx.fill(),n.shakeAmount>2&&(this.ctx.shadowBlur=20+n.shakeAmount*2,this.ctx.shadowColor=`hsla(${e}, 100%, 60%, ${s*.6})`,this.ctx.strokeStyle=`hsla(${e}, 90%, ${c+20}%, ${h})`,this.ctx.lineWidth=2+s*2,this.ctx.stroke(),this.ctx.shadowBlur=0),this.ctx.strokeStyle=`hsla(${e}, ${o+10}%, ${c+10}%, ${h*.5})`,this.ctx.lineWidth=1.5,this.ctx.stroke()}renderEnergySphere(t,e){const i=(40+t.pulse*.4)*t.rmsScale,s=this.ctx.createRadialGradient(t.centerX,t.centerY,i*.3,t.centerX,t.centerY,i*2),n=270+t.brightnessShift;s.addColorStop(0,`hsla(${n}, 80%, 60%, ${t.avgEnergy*.4})`),s.addColorStop(.5,`hsla(${n}, 80%, 50%, ${t.avgEnergy*.2})`),s.addColorStop(1,"hsla(270, 80%, 40%, 0)"),this.ctx.fillStyle=s,this.ctx.beginPath(),this.ctx.arc(t.centerX,t.centerY,i*2,0,Math.PI*2),this.ctx.fill();const a=this.ctx.createRadialGradient(t.centerX,t.centerY,0,t.centerX,t.centerY,i);a.addColorStop(0,`hsla(${n}, 90%, 70%, 0.9)`),a.addColorStop(.6,`hsla(${n}, 85%, 55%, 0.7)`),a.addColorStop(1,`hsla(${n-20}, 80%, 40%, 0.5)`),this.ctx.fillStyle=a,this.ctx.beginPath(),this.ctx.arc(t.centerX,t.centerY,i,0,Math.PI*2),this.ctx.fill(),t.shakeAmount>8&&(this.ctx.shadowBlur=30,this.ctx.shadowColor=`hsla(${n}, 100%, 70%, 0.8)`,this.ctx.strokeStyle=`hsla(${n}, 100%, 80%, 0.6)`,this.ctx.lineWidth=3,this.ctx.beginPath(),this.ctx.arc(t.centerX,t.centerY,i*1.2,0,Math.PI*2),this.ctx.stroke(),this.ctx.shadowBlur=0)}renderSpectralFeatures(t,e){const s=(t.features.centroid*.8+.1)*this.canvas.width;this.ctx.fillStyle=`hsla(200, 80%, 60%, ${.3+t.avgEnergy*.4})`,this.ctx.beginPath(),this.ctx.arc(s,30,8+t.pulse*.1,0,Math.PI*2),this.ctx.fill(),this.ctx.strokeStyle="hsla(200, 90%, 70%, 0.6)",this.ctx.lineWidth=2,this.ctx.beginPath(),this.ctx.moveTo(s,40),this.ctx.lineTo(s,60),this.ctx.stroke()}renderWatermark(){this.ctx.save(),this.ctx.fillStyle="rgba(255, 255, 255, 0.6)",this.ctx.font="32px -apple-system, BlinkMacSystemFont, sans-serif",this.ctx.textAlign="right",this.ctx.textBaseline="bottom",this.ctx.fillText("Cassidy Bridges",this.canvas.width-20,this.canvas.height-20),this.ctx.restore()}}class ${constructor(t,e,i){this.canvas=t,this.audioSystem=e,this.audioElement=i,this.mediaRecorder=null,this.recordedChunks=[],this.isRecording=!1,this.chunkCounter=0,this.frameIndex=0,this.lastFrameTimestamp=0,this.droppedFrameCount=0,this.lastAudioTime=0,this.pageVisibilityHidden=!1,this.trackName="",this.fileExtension="webm",this.onStopCallback=null}start(t,e,i){if(!this.audioElement||!this.audioSystem.audioContextInstance||document.hidden&&!confirm("Warning: Page is hidden/backgrounded. Recording may have frame gaps. Continue anyway?"))return null;this.recordedChunks=[],this.audioElement.currentTime=0,this.chunkCounter=0,this.lastFrameTimestamp=0,this.frameIndex=0,this.droppedFrameCount=0,this.lastAudioTime=0,this.pageVisibilityHidden=document.hidden,this.trackName=e,this.onStopCallback=i,this.isRecording=!0;const s=this.canvas.captureStream(u.RECORDING_FPS),n=this.audioSystem.createMediaStreamDestination(),a=this.audioSystem.sourceNode;a&&a.connect(n);const o=n.stream.getAudioTracks()[0];o&&s.addTrack(o);const h=t.value;let r={};this.fileExtension="webm",h==="webm-vp9"?r={mimeType:"video/webm;codecs=vp9",videoBitsPerSecond:4e7,audioBitsPerSecond:32e4}:h==="webm-vp8"?r={mimeType:"video/webm;codecs=vp8",videoBitsPerSecond:35e6,audioBitsPerSecond:32e4}:r={videoBitsPerSecond:35e6,audioBitsPerSecond:32e4},this.mediaRecorder=new MediaRecorder(s,r),this.mediaRecorder.ondataavailable=E=>{E.data.size>0&&(this.recordedChunks.push(E.data),this.chunkCounter++)};const d=()=>{this.isRecording&&this.audioElement&&!this.audioElement.ended&&console.warn("Audio paused unexpectedly during recording! This will cause frame gaps.")},l=()=>{this.isRecording&&console.log("Audio resumed during recording")};this.audioElement.addEventListener("pause",d),this.audioElement.addEventListener("play",l),this.mediaRecorder.onstop=()=>{if(this.audioElement&&(this.audioElement.removeEventListener("pause",d),this.audioElement.removeEventListener("play",l)),this.recordedChunks.length>0){const E=new Blob(this.recordedChunks,{type:"video/webm"}),S=URL.createObjectURL(E),b=document.createElement("a");b.href=S,b.download=`${this.trackName}.${this.fileExtension}`,b.click(),URL.revokeObjectURL(S)}this.frameIndex>0&&console.log(`Recording complete: ${this.frameIndex} frames rendered, ${this.droppedFrameCount} gaps > 80ms detected`),this.isRecording=!1,this.lastFrameTimestamp=0,this.droppedFrameCount=0,this.frameIndex=0,this.audioElement&&(this.audioElement.pause(),this.audioElement.currentTime=0),this.onStopCallback&&this.onStopCallback()},this.mediaRecorder.start(u.CHUNK_DURATION_MS),this.audioElement&&this.audioElement.play();const g=(this.audioElement?this.audioElement.duration:0)>300?"Recording video... (Managing memory for long recording)":"Recording video...",y=()=>{this.mediaRecorder&&this.mediaRecorder.state==="recording"&&this.mediaRecorder.stop(),this.audioElement&&this.audioElement.removeEventListener("ended",y)};return this.audioElement&&this.audioElement.addEventListener("ended",y,{once:!0}),g}stop(){this.mediaRecorder&&this.mediaRecorder.state==="recording"&&this.mediaRecorder.stop()}trackFrame(t){if(!this.isRecording||!t){this.lastFrameTimestamp=0,this.droppedFrameCount=0,this.frameIndex=0,this.lastAudioTime=0;return}if(this.lastFrameTimestamp>0){const e=t-this.lastFrameTimestamp;if(e>80){const i=this.audioElement?this.audioElement.currentTime:0,s=this.audioElement?this.audioElement.paused:!0,n=i-this.lastAudioTime,a=[];this.pageVisibilityHidden&&a.push("tab-hidden"),s&&a.push("audio-paused"),e>1e3&&a.push("MAJOR-GAP"),Math.abs(n-e/1e3)>.5&&a.push("audio-drift"),console.log(`Frame gap: ${e.toFixed(2)}ms | Audio: ${i.toFixed(2)}s (${s?"PAUSED":"playing"}) | Context: ${a.join(", ")||"normal"}`),this.droppedFrameCount++}this.lastAudioTime=this.audioElement?this.audioElement.currentTime:0}this.lastFrameTimestamp=t,this.frameIndex++}get recording(){return this.isRecording}get currentFrameIndex(){return this.frameIndex}}function U(x){const t=x.sampleRate,e=x.numberOfChannels,i=new Float32Array(x.length);if(e===1)i.set(x.getChannelData(0));else{const h=x.getChannelData(0),r=x.getChannelData(1);for(let d=0;d<x.length;d++)i[d]=(h[d]+r[d])*.5}const s=new OfflineAudioContext(1,x.length,t),n=s.createBuffer(1,x.length,t);n.copyToChannel(i,0);const a=s.createBufferSource();a.buffer=n;const c=s.createBiquadFilter();c.type="lowpass",c.frequency.value=u.BEAT_LOWPASS_FREQ,c.Q.value=u.BEAT_Q_FACTOR;const o=s.createBiquadFilter();return o.type="highpass",o.frequency.value=u.BEAT_HIGHPASS_FREQ,o.Q.value=u.BEAT_Q_FACTOR,a.connect(o),o.connect(c),c.connect(s.destination),a.start(0),s.startRendering().then(h=>{const r=h.getChannelData(0),d=r.length,l=u.FRAME_SIZE,f=u.HOP_SIZE,g=Math.floor((d-l)/f),y=new Float32Array(g),E=new Float32Array(l);for(let m=0;m<l;m++)E[m]=.5-.5*Math.cos(2*Math.PI*m/(l-1));let S=0;for(let m=0;m<g;m++){const C=m*f;let w=0;for(let v=0;v<l;v++){const T=r[C+v]*E[v];w+=T*T}y[m]=w,w>S&&(S=w)}const b=1e-8,R=new Float32Array(g);R[0]=0;let A=y[0]/(S+b);for(let m=1;m<g;m++){const C=y[m]/(S+b);R[m]=Math.max(0,C-A),A=C}const I=3,p=new Float32Array(g);for(let m=0;m<g;m++){let C=0,w=0;for(let v=0;v<I&&m-v>=0;v++)C+=R[m-v],w++;p[m]=C/w}const M=43,B=.05,_=[];for(let m=M;m<g-1;m++){let C=0;for(let T=0;T<M;T++)C+=p[m-T];const v=C/M+B;p[m]>v&&p[m]>p[m-1]&&p[m]>=p[m+1]&&_.push(m)}const D=u.KICK_MIN_TIME_BETWEEN,G=Math.ceil(D*t/f),k=[];let L=-1/0;for(let m=0;m<_.length;m++){const C=_[m];C-L>=G&&(k.push(C*f/t),L=C)}return k})}class j{constructor(){this.trackName="AUDIO VISUALIZER";const t=this.initializeElements();this.fileInput=t.fileInput,this.bgInput=t.bgInput,this.backgroundImage=t.backgroundImage,this.canvas=t.canvas,this.playPauseBtn=t.playPauseBtn,this.downloadBtn=t.downloadBtn,this.formatSelect=t.formatSelect,this.vizSelect=t.vizSelect,this.fileNameDiv=t.fileNameDiv,this.loadingMsg=t.loadingMsg,this.recordingMsg=t.recordingMsg,this.trackTitle=t.trackTitle,this.bgBtnLabel=t.bgBtnLabel,this.adjustBgBtn=t.adjustBgBtn,this.audioSystem=new Y,this.audioSystem.initialize(),this.backgroundManager=new N(this.backgroundImage,this.canvas),this.visualizationRenderer=this.createVisualization(this.vizSelect.value),this.recordingManager=new $(this.canvas,this.audioSystem,null),this.setupEventListeners(),this.startVisualizationLoop()}initializeElements(){const t=document.getElementById("fileInput"),e=document.getElementById("bgInput"),i=document.getElementById("backgroundImage"),s=document.getElementById("canvas"),n=document.getElementById("playPauseBtn"),a=document.getElementById("downloadBtn"),c=document.getElementById("formatSelect"),o=document.getElementById("vizSelect"),h=document.getElementById("fileName"),r=document.getElementById("loadingMsg"),d=document.getElementById("recordingMsg"),l=document.getElementById("trackTitle"),f=document.getElementById("bgBtnLabel"),g=document.getElementById("adjustBgBtn");if(!t||!(t instanceof HTMLInputElement))throw new Error("fileInput element not found");if(!e||!(e instanceof HTMLInputElement))throw new Error("bgInput element not found");if(!i||!(i instanceof HTMLImageElement))throw new Error("backgroundImage element not found");if(!s||!(s instanceof HTMLCanvasElement))throw new Error("canvas element not found");if(!n||!(n instanceof HTMLButtonElement))throw new Error("playPauseBtn element not found");if(!a||!(a instanceof HTMLButtonElement))throw new Error("downloadBtn element not found");if(!c||!(c instanceof HTMLSelectElement))throw new Error("formatSelect element not found");if(!o||!(o instanceof HTMLSelectElement))throw new Error("vizSelect element not found");if(!h||!(h instanceof HTMLDivElement))throw new Error("fileNameDiv element not found");if(!r||!(r instanceof HTMLDivElement))throw new Error("loadingMsg element not found");if(!d||!(d instanceof HTMLDivElement))throw new Error("recordingMsg element not found");if(!l||!(l instanceof HTMLHeadingElement))throw new Error("trackTitle element not found");if(!f||!(f instanceof HTMLLabelElement))throw new Error("bgBtnLabel element not found");if(!g||!(g instanceof HTMLButtonElement))throw new Error("adjustBgBtn element not found");return{fileInput:t,bgInput:e,backgroundImage:i,canvas:s,playPauseBtn:n,downloadBtn:a,formatSelect:c,vizSelect:o,fileNameDiv:h,loadingMsg:r,recordingMsg:d,trackTitle:l,bgBtnLabel:f,adjustBgBtn:g}}createVisualization(t){switch(t){case"circular":return new P(this.canvas,this.audioSystem);case"particle":return new X(this.canvas,this.audioSystem);default:return new P(this.canvas,this.audioSystem)}}switchVisualization(t){const e=this.visualizationRenderer.kickTimes||[],i=this.visualizationRenderer.spectralData||[],s=this.visualizationRenderer.recording,n=this.visualizationRenderer.currentFrameIndex;this.visualizationRenderer=this.createVisualization(t),this.visualizationRenderer.setKickTimes(e),this.visualizationRenderer.setSpectralData(i),this.visualizationRenderer.recording=s,this.visualizationRenderer.currentFrameIndex=n}setupEventListeners(){document.addEventListener("visibilitychange",()=>{this.recordingManager.pageVisibilityHidden=document.hidden,this.recordingManager.recording&&console.log("Page visibility changed during recording:",document.hidden?"HIDDEN":"VISIBLE")}),this.vizSelect.addEventListener("change",t=>{const e=t.target;if(this.recordingManager.isRecording){console.warn("Cannot switch visualization during recording"),e.value=this.vizSelect.value;return}this.switchVisualization(e.value)}),this.bgInput.addEventListener("change",t=>{const e=t.target;if(!(e instanceof HTMLInputElement)||!e.files||e.files.length===0)return;const i=e.files[0];this.backgroundManager.loadImage(i),this.bgBtnLabel.style.display="none",this.adjustBgBtn.style.display="inline-block"}),this.adjustBgBtn.addEventListener("click",()=>{if(!(!this.backgroundImage.classList.contains("active")||!this.backgroundImage.complete))if(this.backgroundManager.adjusting)this.backgroundManager.adjusting=!1,this.adjustBgBtn.textContent="Adjust Background",this.adjustBgBtn.style.background="",document.body.classList.remove("adjusting-background"),this.recordingMsg.textContent="";else{this.backgroundManager.adjusting=!0,this.adjustBgBtn.textContent="Done Adjusting",this.adjustBgBtn.style.background="rgba(138, 43, 226, 0.6)",document.body.classList.add("adjusting-background"),this.recordingMsg.textContent="Drag the background image to position it";const t=this.backgroundManager.clampOffset(this.backgroundManager.offsetX,this.backgroundManager.offsetY);this.backgroundManager.offsetX=t.x,this.backgroundManager.offsetY=t.y,this.audioSystem.isPlaying&&(this.audioSystem.pause(),this.playPauseBtn.textContent="Play")}}),this.canvas.addEventListener("mousedown",t=>{this.backgroundManager.handleMouseDown(t)}),this.canvas.addEventListener("mousemove",t=>{this.backgroundManager.handleMouseMove(t)}),this.canvas.addEventListener("mouseup",()=>{this.backgroundManager.handleMouseUp()}),this.canvas.addEventListener("mouseleave",()=>{this.backgroundManager.handleMouseUp()}),this.canvas.addEventListener("touchstart",t=>{this.backgroundManager.handleTouchStart(t)}),this.canvas.addEventListener("touchmove",t=>{this.backgroundManager.handleTouchMove(t)}),this.canvas.addEventListener("touchend",t=>{this.backgroundManager.handleTouchEnd(t)}),this.fileInput.addEventListener("change",t=>{const e=t.target;if(!(e instanceof HTMLInputElement)||!e.files||e.files.length===0)return;const i=e.files[0];this.trackName=i.name.replace(/\.[^/.]+$/,""),this.trackTitle.textContent=this.trackName,this.fileNameDiv.textContent=i.name,this.loadingMsg.textContent="Analyzing beats...",this.audioSystem.disconnect();const s=new FileReader;s.onload=n=>{if(!n.target||!n.target.result||!(n.target.result instanceof ArrayBuffer))return;const a=n.target.result,c=new Blob([a],{type:i.type}),o=URL.createObjectURL(c),h=new Audio;h.src=o;const r=a.slice(0),d=this.audioSystem.audioContextInstance;if(!d)throw new Error("AudioContext not initialized");d.decodeAudioData(r,l=>{U(l).then(f=>{this.visualizationRenderer.setKickTimes(f),this.visualizationRenderer.setSpectralData([]),this.visualizationRenderer.reset(),this.loadingMsg.textContent="Found "+f.length+" kicks",this.audioSystem.createAnalyser(),this.audioSystem.connectAudioSource(h),this.recordingManager.audioElement=h,this.audioSystem.play(),this.playPauseBtn.textContent="Pause",this.playPauseBtn.classList.add("active"),this.downloadBtn.classList.add("active"),this.formatSelect.classList.add("active"),h.addEventListener("ended",()=>{this.audioSystem.isPlaying=!1,this.playPauseBtn.textContent="Play",this.visualizationRenderer.reset()})})})},s.readAsArrayBuffer(i)}),this.playPauseBtn.addEventListener("click",()=>{if(this.audioSystem.audioElement){if(this.recordingManager.recording){console.warn("Play/pause disabled during recording to prevent frame gaps");return}this.audioSystem.isPlaying?(this.audioSystem.pause(),this.playPauseBtn.textContent="Play"):(this.audioSystem.play(),this.playPauseBtn.textContent="Pause")}}),this.downloadBtn.addEventListener("click",()=>{if(!this.audioSystem.audioElement||!this.audioSystem.audioContextInstance)return;this.visualizationRenderer.reset(),this.visualizationRenderer.initializeCaches(),document.body.classList.add("recording"),this.recordingMsg.textContent="Recording video...",this.downloadBtn.disabled=!0,this.playPauseBtn.disabled=!0,this.formatSelect.disabled=!0;const t=this.recordingManager.start(this.formatSelect,this.trackName,()=>{document.body.classList.remove("recording"),this.recordingMsg.textContent="",this.downloadBtn.disabled=!1,this.playPauseBtn.disabled=!1,this.formatSelect.disabled=!1,this.audioSystem.isPlaying=!1,this.playPauseBtn.textContent="Play",this.visualizationRenderer.reset()});t&&(this.recordingMsg.textContent=t),this.visualizationRenderer.recording=!0})}startVisualizationLoop(){const t=e=>{requestAnimationFrame(t),this.recordingManager.trackFrame(e),this.visualizationRenderer.recording=this.recordingManager.recording,this.visualizationRenderer.currentFrameIndex=this.recordingManager.currentFrameIndex,this.visualizationRenderer.render(this.backgroundManager,this.trackName)};t()}}document.addEventListener("DOMContentLoaded",()=>{new j});</script>
+</head>
+<body>
+  <img id="backgroundImage" alt="Background">
+  
+  <div class="container">
+    <h1 id="trackTitle">AUDIO VISUALIZER</h1>
+    
+    <div class="controls">
+      <input type="file" id="fileInput" accept="audio/*">
+      <label for="fileInput" class="upload-btn">Choose Audio</label>
+      
+      <input type="file" id="bgInput" accept="image/*">
+      <label for="bgInput" class="bg-btn" id="bgBtnLabel">Background Image</label>
+      
+      <button class="bg-btn" id="adjustBgBtn" style="display: none;">Adjust Background</button>
+      
+      <button class="play-pause-btn" id="playPauseBtn">Play</button>
+      
+      <select id="vizSelect" class="upload-btn" style="display: none;">
+        <option value="circular">Circular</option>
+        <option value="particle">Particle Flow</option>
+      </select>
+      
+      <select id="formatSelect" class="download-btn active" style="display: none;">
+        <option value="webm-vp9">WebM (VP9)</option>
+        <option value="webm-vp8">WebM (VP8)</option>
+        <option value="webm">WebM (Default)</option>
+      </select>
+      
+      <button class="download-btn" id="downloadBtn">Download Video</button>
+    </div>
+
+    <canvas id="canvas" width="1800" height="1800"></canvas>
+    
+    <div class="recording" id="recordingMsg"></div>
+    <div class="loading" id="loadingMsg"></div>
+    <div class="file-name" id="fileName"></div>
+  </div>
+
+</body>
+</html>
